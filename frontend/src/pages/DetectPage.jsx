@@ -34,7 +34,6 @@ import PageHeader from '../components/PageHeader';
 import Card, { CardHeader, CardTitle, CardDescription, CardContent } from '../components/Card';
 import Badge from '../components/Badge';
 import Button from '../components/Button';
-import Gauge from '../components/Gauge';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
 
@@ -577,7 +576,7 @@ export function DetectPage() {
                     <ShieldCheck className="w-4 h-4" /> Real-time Heuristics
                   </span>
                   <span>&bull;</span>
-                  <span>Prediction Percentage Pie Chart</span>
+                  <span>Prediction Percentage Donut Chart</span>
                   <span>&bull;</span>
                   <span>SHAP Explanations</span>
                 </div>
@@ -633,111 +632,98 @@ export function DetectPage() {
                   </div>
                 )}
 
-                {/* Visualizations Grid: Semicircular Gauge (Left) + Prediction Percentage Pie Chart (Right) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center pt-1 pb-2">
-                  {/* Left: Gauge Meter Display */}
-                  <div className="flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-tl-border pb-5 md:pb-0 md:pr-4">
-                    <span className="text-[11px] font-semibold text-tl-muted uppercase tracking-wider mb-1">
-                      Calculated Fake Probability
+                {/* Prediction Percentage Donut Chart (Centered & Prominent) */}
+                <div className="flex flex-col items-center justify-center pt-2 pb-3">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <PieIcon className="w-4 h-4 text-tl-accent" />
+                    <span className="text-xs font-bold text-tl-text tracking-wider uppercase">
+                      Prediction Probability Breakdown
                     </span>
-                    <Gauge
-                      value={result.fake_probability}
-                      label="Fake Probability"
-                      size={210}
-                      showBadge={false}
-                    />
-                    <div className="flex items-center justify-center gap-4 text-xs font-medium text-tl-muted mt-2">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-tl-genuine" />
-                        Genuine: {(result.genuine_probability * 100).toFixed(1)}%
+                  </div>
+
+                  <div className="relative w-full max-w-xs h-60 flex items-center justify-center">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={pieData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={55}
+                          outerRadius={85}
+                          paddingAngle={3}
+                          dataKey="value"
+                          isAnimationActive={true}
+                          animationDuration={800}
+                          label={({ cx, cy, midAngle, outerRadius, value }) => {
+                            if (value === 0) return null;
+                            const RADIAN = Math.PI / 180;
+                            const radius = outerRadius + 15;
+                            const x = cx + radius * Math.cos(-midAngle * RADIAN);
+                            const y = cy + radius * Math.sin(-midAngle * RADIAN);
+                            const item = pieData.find((d) => d.value === value);
+                            return (
+                              <text
+                                x={x}
+                                y={y}
+                                fill={item?.color || '#334155'}
+                                textAnchor={x > cx ? 'start' : 'end'}
+                                dominantBaseline="central"
+                                className="text-xs font-bold font-mono"
+                              >
+                                {`${value}%`}
+                              </text>
+                            );
+                          }}
+                          labelLine={{ stroke: '#CBD5E1', strokeWidth: 1.5 }}
+                        >
+                          {pieData.map((entry, index) => (
+                            <Cell
+                              key={`pie-cell-${index}`}
+                              fill={entry.color}
+                              stroke="#FFFFFF"
+                              strokeWidth={3}
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#FFFFFF',
+                            border: '1px solid #E6ECF5',
+                            borderRadius: '10px',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                            fontSize: '12px',
+                            padding: '8px 12px',
+                          }}
+                          formatter={(val, name) => [`${val}%`, name]}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+
+                    {/* Center Donut Label */}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none">
+                      <span
+                        className="text-2xl font-black tracking-wider uppercase"
+                        style={{ color: result.label === 'fake' ? '#E05A5A' : '#2FAE7A' }}
+                      >
+                        {result.label === 'fake' ? 'FAKE' : 'REAL'}
                       </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-tl-fake" />
-                        Fake: {(result.fake_probability * 100).toFixed(1)}%
+                      <span className="text-[11px] font-semibold text-tl-muted mt-0.5">
+                        {result.label === 'fake' ? `${fakePercentage}% Fake` : `${genuinePercentage}% Genuine`}
                       </span>
                     </div>
                   </div>
 
-                  {/* Right: Prediction Percentage Pie Chart */}
-                  <div className="flex flex-col items-center justify-center md:pl-2">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <PieIcon className="w-3.5 h-3.5 text-tl-accent" />
-                      <span className="text-[11px] font-semibold text-tl-muted uppercase tracking-wider">
-                        Prediction Percentage Breakdown
-                      </span>
+                  {/* Donut Chart Legend */}
+                  <div className="flex items-center justify-center gap-4 sm:gap-6 text-xs font-medium mt-2">
+                    <div className="flex items-center gap-2 bg-tl-fake-bg/60 border border-tl-fake/20 px-3.5 py-1.5 rounded-[10px]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#E05A5A]" />
+                      <span className="text-tl-text font-medium">Fake Review:</span>
+                      <span className="font-mono font-bold text-tl-fake">{fakePercentage}%</span>
                     </div>
-
-                    <div className="w-full h-44 flex items-center justify-center">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={pieData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={36}
-                            outerRadius={62}
-                            paddingAngle={3}
-                            dataKey="value"
-                            isAnimationActive={true}
-                            animationDuration={800}
-                            label={({ cx, cy, midAngle, outerRadius, value }) => {
-                              if (value === 0) return null;
-                              const RADIAN = Math.PI / 180;
-                              const radius = outerRadius + 14;
-                              const x = cx + radius * Math.cos(-midAngle * RADIAN);
-                              const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                              const item = pieData.find((d) => d.value === value);
-                              return (
-                                <text
-                                  x={x}
-                                  y={y}
-                                  fill={item?.color || '#334155'}
-                                  textAnchor={x > cx ? 'start' : 'end'}
-                                  dominantBaseline="central"
-                                  className="text-xs font-bold font-mono"
-                                >
-                                  {`${value}%`}
-                                </text>
-                              );
-                            }}
-                            labelLine={{ stroke: '#CBD5E1', strokeWidth: 1.5 }}
-                          >
-                            {pieData.map((entry, index) => (
-                              <Cell
-                                key={`pie-cell-${index}`}
-                                fill={entry.color}
-                                stroke="#FFFFFF"
-                                strokeWidth={2}
-                              />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            contentStyle={{
-                              backgroundColor: '#FFFFFF',
-                              border: '1px solid #E6ECF5',
-                              borderRadius: '10px',
-                              boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-                              fontSize: '12px',
-                              padding: '8px 12px',
-                            }}
-                            formatter={(val, name) => [`${val}%`, name]}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-
-                    {/* Pie Chart Legend */}
-                    <div className="flex items-center justify-center gap-5 text-xs font-medium mt-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#E05A5A]" />
-                        <span className="text-tl-text">Fake Review:</span>
-                        <span className="font-mono font-bold text-tl-fake">{fakePercentage}%</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#2FAE7A]" />
-                        <span className="text-tl-text">Genuine Review:</span>
-                        <span className="font-mono font-bold text-tl-genuine">{genuinePercentage}%</span>
-                      </div>
+                    <div className="flex items-center gap-2 bg-tl-genuine-bg/60 border border-tl-genuine/20 px-3.5 py-1.5 rounded-[10px]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#2FAE7A]" />
+                      <span className="text-tl-text font-medium">Genuine Review:</span>
+                      <span className="font-mono font-bold text-tl-genuine">{genuinePercentage}%</span>
                     </div>
                   </div>
                 </div>
