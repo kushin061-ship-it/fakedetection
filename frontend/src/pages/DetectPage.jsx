@@ -1,11 +1,6 @@
 import React, { useState, useId, useMemo } from 'react';
 import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
   Tooltip,
   Cell,
   PieChart,
@@ -74,80 +69,6 @@ const EXAMPLES = [
   },
 ];
 
-// Feature group styling utilities — TrustLens light-only
-const GROUP_COLORS = {
-  textual: {
-    bg: 'bg-blue-50',
-    text: 'text-blue-700',
-    border: 'border-blue-200',
-    dot: 'bg-blue-500',
-    label: 'Textual',
-  },
-  behavioral: {
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    border: 'border-amber-200',
-    dot: 'bg-amber-500',
-    label: 'Behavioral',
-  },
-  temporal: {
-    bg: 'bg-purple-50',
-    text: 'text-purple-700',
-    border: 'border-purple-200',
-    dot: 'bg-purple-500',
-    label: 'Temporal',
-  },
-};
-
-/**
- * Custom Tooltip for SHAP horizontal bar chart — TrustLens light-only
- */
-function ShapTooltip({ active, payload }) {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    const isPushFake = data.direction === 'pushes_fake';
-    const groupStyle = GROUP_COLORS[data.group] || GROUP_COLORS.textual;
-
-    return (
-      <div className="bg-tl-card/95 backdrop-blur-sm border border-tl-border p-3 rounded-[14px] shadow-card text-xs space-y-1.5 min-w-[200px]">
-        <div className="flex items-center justify-between gap-2 border-b border-tl-border pb-1">
-          <span className="font-semibold text-tl-text truncate">
-            {data.displayName}
-          </span>
-          <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded-[10px] text-[10px] font-semibold ${groupStyle.bg} ${groupStyle.text}`}
-          >
-            {groupStyle.label}
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-tl-muted">
-          <span>Observed Input:</span>
-          <span className="font-mono font-medium text-tl-text">
-            {data.value}
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-tl-muted">
-          <span>SHAP Impact:</span>
-          <span className="font-mono font-bold text-tl-text">
-            +{data.shap_value}
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-tl-muted pt-0.5">
-          <span>Direction:</span>
-          <span
-            className={`font-semibold ${
-              isPushFake ? 'text-tl-fake' : 'text-tl-genuine'
-            }`}
-          >
-            {isPushFake ? 'Pushes toward Fake' : 'Pushes toward Genuine'}
-          </span>
-        </div>
-      </div>
-    );
-  }
-  return null;
-}
-
 /**
  * Plain-English insight generator from top SHAP features
  */
@@ -212,10 +133,6 @@ export function DetectPage() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
 
   const formId = useId();
-
-  // Light-mode chart tokens (TrustLens)
-  const gridColor = '#E6ECF5';
-  const axisColor = '#6B7A93';
 
   // Character & word count calculations
   const charCount = reviewText.length;
@@ -294,12 +211,6 @@ export function DetectPage() {
     setValidationError('');
   };
 
-  // Format data for Recharts horizontal bar chart (reversed so Rank 1 is on top)
-  const shapChartData = useMemo(() => {
-    if (!result?.top_shap_features) return [];
-    return [...result.top_shap_features].reverse();
-  }, [result]);
-
   const summaryInsights = useMemo(() => {
     return generatePlainEnglishSummary(result);
   }, [result]);
@@ -333,7 +244,7 @@ export function DetectPage() {
       {/* Page Header */}
       <PageHeader
         title="Detect Fake Reviews"
-        subtitle="Evaluate individual review text authenticity using an ensemble XGBoost model with SHAP feature attributions."
+        subtitle="Evaluate individual review text authenticity using an ensemble XGBoost model."
         badge={
           <Badge variant="primary" dot size="sm">
             Live Inference
@@ -577,8 +488,6 @@ export function DetectPage() {
                   </span>
                   <span>&bull;</span>
                   <span>Prediction Percentage Donut Chart</span>
-                  <span>&bull;</span>
-                  <span>SHAP Explanations</span>
                 </div>
               </EmptyState>
             </Card>
@@ -727,125 +636,6 @@ export function DetectPage() {
                     </div>
                   </div>
                 </div>
-              </Card>
-
-              {/* Horizontal SHAP Bar Chart Card */}
-              <Card className="p-5 sm:p-6 space-y-4">
-                <CardHeader className="p-0 pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <CardTitle>Top 10 SHAP Feature Contributions</CardTitle>
-                    <CardDescription>
-                      Impact magnitude and directional force driving the model outcome
-                    </CardDescription>
-                  </div>
-
-                  {/* Direction Legend */}
-                  <div className="flex items-center gap-3 text-xs shrink-0">
-                    <span className="inline-flex items-center gap-1 text-tl-fake font-semibold">
-                      <span className="w-2.5 h-2.5 rounded-full bg-tl-fake" /> Pushes Fake
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-tl-genuine font-semibold">
-                      <span className="w-2.5 h-2.5 rounded-full bg-tl-genuine" /> Pushes Genuine
-                    </span>
-                  </div>
-                </CardHeader>
-
-                {/* Recharts Horizontal Bar Chart */}
-                <CardContent className="p-0 pt-2">
-                  <div className="h-80 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        layout="vertical"
-                        data={shapChartData}
-                        margin={{ top: 5, right: 30, left: 10, bottom: 5 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={gridColor} />
-                        <XAxis
-                          type="number"
-                          stroke={axisColor}
-                          fontSize={11}
-                          tickLine={false}
-                          domain={[0, 'auto']}
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="displayName"
-                          stroke={axisColor}
-                          fontSize={11}
-                          tickLine={false}
-                          width={140}
-                        />
-                        <Tooltip content={<ShapTooltip />} />
-                        <Bar dataKey="shap_value" radius={[0, 4, 4, 0]}>
-                          {shapChartData.map((entry, index) => (
-                            <Cell
-                              key={`shap-cell-${index}`}
-                              fill={entry.direction === 'pushes_fake' ? '#E05A5A' : '#2FAE7A'}
-                            />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-
-                  {/* Feature Group Badges List with Small Colored Tag Next to Each Feature Name */}
-                  <div className="mt-4 pt-3 border-t border-tl-border space-y-2">
-                    <div className="flex items-center justify-between text-xs text-tl-muted font-semibold mb-2">
-                      <span>Feature Breakdown &amp; Domain Categories:</span>
-                      <div className="flex items-center gap-2 text-[10px]">
-                        <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-full bg-blue-500" /> Textual
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-full bg-amber-500" /> Behavioral
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-full bg-purple-500" /> Temporal
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {result.top_shap_features.map((feat) => {
-                        const isPushFake = feat.direction === 'pushes_fake';
-                        const groupStyle = GROUP_COLORS[feat.group] || GROUP_COLORS.textual;
-
-                        return (
-                          <div
-                            key={feat.feature}
-                            className="flex items-center justify-between p-2 rounded-[10px] border border-tl-border bg-tl-fill text-xs"
-                          >
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${groupStyle.bg} ${groupStyle.text}`}
-                              >
-                                {groupStyle.label}
-                              </span>
-                              <span className="font-medium text-tl-text truncate">
-                                {feat.displayName}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0 ml-2">
-                              <span className="font-mono text-[11px] text-tl-muted">
-                                {feat.value}
-                              </span>
-                              <span
-                                className={`font-mono font-bold text-[11px] px-1.5 py-0.5 rounded ${
-                                  isPushFake
-                                    ? 'bg-tl-fake-bg text-tl-fake'
-                                    : 'bg-tl-genuine-bg text-tl-genuine'
-                                }`}
-                              >
-                                {isPushFake ? '+' : '-'}{feat.shap_value}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </CardContent>
               </Card>
 
               {/* Plain-English "Why this prediction?" Summary Card */}
