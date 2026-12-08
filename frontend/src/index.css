@@ -40,3 +40,17 @@
 ::-webkit-scrollbar-thumb:hover {
   background-color: rgba(107, 122, 147, 0.45);
 }
+
+/* Clean PDF Print layout */
+@media print {
+  aside, header, .no-print {
+    display: none !important;
+  }
+  main {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

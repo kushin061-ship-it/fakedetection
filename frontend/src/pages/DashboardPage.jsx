@@ -79,9 +79,18 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-tl-text">Dashboard</h1>
-        <p className="text-sm text-tl-muted mt-1">Overview of fake review detection activity and model performance.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-tl-text">Dashboard</h1>
+          <p className="text-sm text-tl-muted mt-1">Overview of fake review detection activity and model performance.</p>
+        </div>
+        <Link
+          to="/detect"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-[#3A78F2] to-[#74A6FF] shadow-btn hover:opacity-95 transition-all shrink-0"
+        >
+          Analyze a product URL
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </div>
 
       {/* KPI Cards */}

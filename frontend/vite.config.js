@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 
 const SPA_ROUTES = [
   'detect',
+  'report',
   'bulk',
   'explainability',
   'reports',

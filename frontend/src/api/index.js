@@ -14,6 +14,11 @@ import mockGlobalExplain from '../mock/explain.js';
 import mockPatternsData from '../mock/patterns.js';
 import { mockPredictReview, mockPredictBatch } from '../mock/predict.js';
 import { getMockReviewer } from '../mock/reviewer.js';
+import {
+  mockAnalyzeManual,
+  mockGetAnalysisJob,
+  mockStartUrlAnalysis,
+} from '../mock/analyze.js';
 
 /**
  * Simulates network latency between 400ms and 800ms
@@ -178,6 +183,97 @@ export const getReviewer = async (id) => {
   return response.data;
 };
 
+/**
+ * POST /api/analyze
+ * Starts a background URL extraction + ML analysis job and returns { job_id, status, ... }.
+ */
+export const startUrlAnalysis = async (url, maxReviews = undefined) => {
+  if (USE_MOCK) {
+    await mockDelay();
+    return mockStartUrlAnalysis(url);
+  }
+  const payload = { url };
+  if (maxReviews) payload.max_reviews = maxReviews;
+  const response = await apiClient.post('/api/analyze', payload);
+  return response.data;
+};
+
+/**
+ * GET /api/analyze/{jobId}
+ * Polls job status and retrieves the full trust report once completed.
+ */
+export const getAnalysisJob = async (jobId) => {
+  if (USE_MOCK) {
+    return mockGetAnalysisJob(jobId);
+  }
+  const response = await apiClient.get(`/api/analyze/${encodeURIComponent(jobId)}`);
+  return response.data;
+};
+
+/**
+ * POST /api/analyze/manual
+ * Fallback analysis when scraping is blocked or user prefers pasting reviews.
+ */
+export const analyzeManualReviews = async (payload) => {
+  if (USE_MOCK) {
+    await mockDelay();
+    return mockAnalyzeManual(payload);
+  }
+  const response = await apiClient.post('/api/analyze/manual', payload);
+  return response.data;
+};
+
+/**
+ * POST /api/analyze/upload
+ * Fallback CSV/JSON upload producing a full Trust Report.
+ */
+export const analyzeUploadedCsv = async (file, productTitle = 'Uploaded Product Reviews', productUrl = '') => {
+  if (USE_MOCK) {
+    await mockDelay();
+    const text = await file.text();
+    const lines = text.trim().split(/\r?\n/).slice(1, 51);
+    const reviews = lines.map((line) => ({
+      text: line.split(',')[0]?.replace(/^"|"$/g, '') || line,
+      rating: 5,
+      verified: false,
+    })).filter((r) => r.text.length >= 3);
+    return mockAnalyzeManual({ product_title: productTitle || file.name, product_url: productUrl, reviews });
+  }
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('product_title', productTitle);
+  formData.append('product_url', productUrl);
+  const response = await apiClient.post('/api/analyze/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+};
+
+/**
+ * GET /api/analyze/platforms
+ */
+export const getSupportedPlatforms = async () => {
+  if (USE_MOCK) {
+    return {
+      platforms: [
+        { id: 'amazon', name: 'Amazon' },
+        { id: 'flipkart', name: 'Flipkart' },
+        { id: 'ebay', name: 'eBay' },
+        { id: 'walmart', name: 'Walmart' },
+        { id: 'aliexpress', name: 'AliExpress' },
+        { id: 'myntra', name: 'Myntra' },
+        { id: 'meesho', name: 'Meesho' },
+        { id: 'nykaa', name: 'Nykaa' },
+        { id: 'bestbuy', name: 'Best Buy' },
+        { id: 'etsy', name: 'Etsy' },
+        { id: 'target', name: 'Target' },
+      ],
+    };
+  }
+  const response = await apiClient.get('/api/analyze/platforms');
+  return response.data;
+};
+
 export { useApi } from '../hooks/useApi.js';
 
 export default {
@@ -190,5 +286,10 @@ export default {
   getGlobalExplain,
   getPatterns,
   getReviewer,
+  startUrlAnalysis,
+  getAnalysisJob,
+  analyzeManualReviews,
+  analyzeUploadedCsv,
+  getSupportedPlatforms,
   isMockMode,
 };
