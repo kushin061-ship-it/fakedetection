@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.config import CORS_ORIGINS
 from app.schemas import HealthResponse
 
 # Configure structured logging
@@ -40,15 +41,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS configuration for frontend dev server
+# CORS configuration for frontend dev server / hosted frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -90,9 +86,10 @@ async def root() -> Dict[str, Any]:
 def register_routers():
     """Dynamically register API routers if available."""
     try:
-        from app.routers import eda, predict, models, errors, explain, patterns
+        from app.routers import eda, predict, models, errors, explain, patterns, analyze
         app.include_router(eda.router, prefix="/api", tags=["EDA"])
         app.include_router(predict.router, prefix="/api", tags=["Prediction"])
+        app.include_router(analyze.router, prefix="/api", tags=["Product URL Analysis"])
         app.include_router(models.router, prefix="/api", tags=["Models"])
         app.include_router(errors.router, prefix="/api", tags=["Errors"])
         app.include_router(explain.router, prefix="/api", tags=["Explainability"])
